@@ -4,23 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مشغل والو - Walow Music</title>
-  <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.png">
 <meta name="theme-color" content="#0b0b0f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0b0f;color:#fff;font-family:system-ui,Arial}header{padding:18px;text-align:center}h1{margin:0;color:#f5b301}.card{margin:14px;background:#17171f;border-radius:18px;padding:16px}.btn{border:0;border-radius:999px;padding:12px 18px;font-weight:800;cursor:pointer}.gold{background:#f5b301;color:#000}.dark{background:#2a2a35;color:#fff}.big{width:90px;height:90px;border-radius:50%;font-size:28px;background:#f5b301}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}input[type=file]{width:100%}audio{width:100%;margin-top:12px}.song{padding:10px;border-bottom:1px solid #333;cursor:pointer}.song.active{color:#f5b301}.driving{outline:4px solid #f5b301}.mic{width:90px;height:90px;border-radius:50%;background:#f5b301;font-size:30px;border:0}.status{background:#222;padding:10px;border-radius:12px;min-height:44px;text-align:center}
+*{box-sizing:border-box}body{margin:0;background:#0b0b0f;color:#fff;font-family:system-ui,Arial}header{padding:18px;text-align:center}h1{margin:0;color:#f5b301}.card{margin:14px;background:#17171f;border-radius:18px;padding:16px}.btn{border:0;border-radius:999px;padding:12px 18px;font-weight:800;cursor:pointer}.gold{background:#f5b301;color:#000}.dark{background:#2a2a35;color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}input[type=file]{width:100%}audio{width:100%;margin-top:12px}.song{padding:10px;border-bottom:1px solid #333;cursor:pointer}.song.active{color:#f5b301}.mic{width:110px;height:110px;border-radius:50%;background:#f5b301;font-size:36px;border:0}.status{background:#222;padding:12px;border-radius:12px;min-height:44px;text-align:center;font-weight:700}
+body.driving .lockable{pointer-events:none;opacity:.35}
+body.driving #driveBox{pointer-events:auto;opacity:1;outline:4px solid #f5b301}
+#driveBox{display:none}
+body.driving #driveBox{display:block}
+#exitBtn{background:#ff3b30;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800}
 </style>
 </head>
 <body>
 <header><div style="color:#f5b301">WALOW • والو</div><h1>مشغل والو</h1><p>ارفع أغانيك، وتكلم مع المشغل</p></header>
-<div class="card">
+
+<div class="card lockable">
 <div class="row"><button class="btn gold" id="modeNormal">عادي</button><button class="btn dark" id="modeDrive">🚗 وضع القيادة</button></div>
 <p id="modeLabel" style="text-align:center">الوضع الحالي: عادي - اللمس يعمل</p>
 </div>
-<div class="card"><h3>١ - ارفع أغانيك من موبايلك</h3><input type="file" id="files" accept="audio/*" multiple><p>اختر ملفات صوتية من جهازك</p></div>
-<div class="card"><h3>٢ - قائمة الأغاني</h3><div id="list"><p>لا توجد أغنية بعد</p></div><audio id="audio" controls></audio></div>
-<div class="card"><h3>🎤 تكلم مع المشغل</h3><div style="text-align:center"><button class="mic" id="micBtn">🎤</button><p>اضغط وقل: شغل أغنية كذا وبعدها كذا، أو التالي، أو السابق، أو قف، أو تابع، أو ارفع الصوت، أو خفض الصوت</p></div><div class="status" id="heard">اضغط المايك وتكلم...</div><div class="row" style="margin-top:10px"><button class="btn dark" id="prevBtn">⏮ السابق</button><button class="btn gold" id="playBtn">▶ تشغيل / إيقاف</button><button class="btn dark" id="nextBtn">التالي ⏭</button></div></div>
-<div class="card"><h3>أوامر سريعة - اضغطها</h3><div class="row"><button class="btn dark" onclick="voiceCmd('قف')">قف</button><button class="btn dark" onclick="voiceCmd('تابع')">تابع</button><button class="btn dark" onclick="voiceCmd('التالي')">التالي</button><button class="btn dark" onclick="voiceCmd('السابق')">السابق</button><button class="btn dark" onclick="voiceCmd('ارفع الصوت')">ارفع الصوت 🔊</button><button class="btn dark" onclick="voiceCmd('خفض الصوت')">خفض الصوت 🔉</button></div></div>
+
+<div class="card lockable"><h3>١ - ارفع أغانيك من موبايلك</h3><input type="file" id="files" accept="audio/*" multiple><p>اختر ملفات صوتية من جهازك</p></div>
+
+<div class="card lockable"><h3>٢ - قائمة الأغاني</h3><div id="list"><p>لا توجد أغنية بعد</p></div><audio id="audio" controls></audio></div>
+
+<div class="card" id="driveBox"><h3>🚗 أنت الآن في وضع القيادة</h3><p style="text-align:center">اللمس مقفل - تكلم فقط</p><div style="text-align:center"><button class="mic" id="micBtn">🎤</button><p>قل: شغل كذا وبعدها كذا، أو التالي، أو السابق، أو قف، أو تابع، أو ارفع الصوت، أو وضع عادي</p></div><div class="status" id="heard">اضغط المايك وتكلم...</div><div class="row" style="margin-top:12px"><button class="btn dark" onclick="voiceCmd('التالي')">التالي</button><button class="btn dark" onclick="voiceCmd('السابق')">السابق</button><button class="btn dark" onclick="voiceCmd('قف')">قف</button><button class="btn dark" onclick="voiceCmd('تابع')">تابع</button></div><div style="text-align:center;margin-top:14px"><button id="exitBtn">خروج من القيادة - اضغط مطولا 3 ثواني</button><p>أو قل بالصوت: وضع عادي</p></div></div>
+
+<div class="card lockable"><h3>أوامر سريعة</h3><div class="row"><button class="btn dark" onclick="voiceCmd('قف')">قف</button><button class="btn dark" onclick="voiceCmd('تابع')">تابع</button><button class="btn dark" onclick="voiceCmd('التالي')">التالي</button><button class="btn dark" onclick="voiceCmd('السابق')">السابق</button><button class="btn dark" onclick="voiceCmd('ارفع الصوت')">ارفع الصوت 🔊</button><button class="btn dark" onclick="voiceCmd('خفض الصوت')">خفض الصوت 🔉</button></div></div>
+
 <script>
 let songs=[], current=-1, driving=false, queue=[];
 const audio=document.getElementById('audio'), list=document.getElementById('list'), heard=document.getElementById('heard');
@@ -28,43 +39,54 @@ document.getElementById('files').addEventListener('change',e=>{
   [...e.target.files].forEach(f=>{songs.push({name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f)});});
   render(); if(current<0&&songs.length){current=0; load();} heard.textContent='تمت إضافة '+songs.length+' أغنية';
 });
-function render(){list.innerHTML=songs.map((s,i)=>`<div class="song ${i===current?'active':''}" onclick="playIndex(${i})">${i+1} - ${s.name}</div>`).join('')||'<p>لا توجد أغنية</p>';}
+function cleanName(n){return n.replace(/Panet\.co\.il_/g,'').replace(/_/g,' ').replace(/-/g,' ').trim();}
+function render(){list.innerHTML=songs.map((s,i)=>`<div class="song ${i===current?'active':''}" onclick="playIndex(${i})">${i+1} - ${cleanName(s.name)}</div>`).join('')||'<p>لا توجد أغنية</p>';}
 function load(){if(current<0)return; audio.src=songs[current].url; render();}
 function playIndex(i){current=i; load(); audio.play();}
 window.playIndex=playIndex;
 function playNext(){if(queue.length){let n=queue.shift(); let idx=songs.findIndex(s=>s.name.includes(n)); if(idx>=0){current=idx; load(); audio.play(); return;}} current=(current+1)%songs.length; load(); audio.play();}
 function playPrev(){current=(current-1+songs.length)%songs.length; load(); audio.play();}
-document.getElementById('nextBtn').onclick=playNext;
-document.getElementById('prevBtn').onclick=playPrev;
-document.getElementById('playBtn').onclick=()=>{audio.paused?audio.play():audio.pause();};
 audio.onended=()=>{playNext();};
-function setDriving(v){driving=v; document.body.classList.toggle('driving',v); document.getElementById('modeLabel').textContent=v?'الوضع الحالي: قيادة - اللمس مقفل، الصوت فقط':'الوضع الحالي: عادي - اللمس يعمل'; heard.textContent=v?'تم تفعيل وضع القيادة. تكلم فقط.':'تم إلغاء وضع القيادة.';}
+function setDriving(v){
+  driving=v; document.body.classList.toggle('driving',v);
+  document.getElementById('modeLabel').textContent=v?'الوضع الحالي: قيادة - اللمس مقفل، الصوت فقط':'الوضع الحالي: عادي - اللمس يعمل';
+  document.getElementById('modeDrive').className=v?'btn gold':'btn dark';
+  document.getElementById('modeNormal').className=v?'btn dark':'btn gold';
+  heard.textContent=v?'تم تفعيل وضع القيادة. تكلم فقط. قل وضع عادي للخروج.':'تم إلغاء وضع القيادة.';
+  if(v){window.scrollTo({top:document.getElementById('driveBox').offsetTop-10,behavior:'smooth'});}
+}
 document.getElementById('modeDrive').onclick=()=>setDriving(true);
 document.getElementById('modeNormal').onclick=()=>setDriving(false);
+let pressTimer=null;
+let exitBtn=document.getElementById('exitBtn');
+exitBtn.addEventListener('touchstart',()=>{pressTimer=setTimeout(()=>setDriving(false),3000);});
+exitBtn.addEventListener('touchend',()=>{clearTimeout(pressTimer);});
+exitBtn.addEventListener('mousedown',()=>{pressTimer=setTimeout(()=>setDriving(false),3000);});
+exitBtn.addEventListener('mouseup',()=>{clearTimeout(pressTimer);});
 function voiceCmd(text){
   text=text||''; heard.textContent='سمعتك: '+text;
-  let t=text.replace('شغل','').trim();
+  if(text.includes('وضع عادي')||text.includes('الغي القيادة')||text.includes('ارجع عادي')||text.includes('الوضع العادي')){setDriving(false); return;}
+  if(text.includes('وضع القيادة')||text.includes('وضع قيادة')){setDriving(true); return;}
   if(text.includes('قف')||text.includes('اوقف')||text.includes('وقف')){audio.pause(); return;}
   if(text.includes('تابع')||text.includes('استمر')||text.includes('كمل')){audio.play(); return;}
   if(text.includes('التالي')){playNext(); return;}
   if(text.includes('السابق')){playPrev(); return;}
   if(text.includes('ارفع الصوت')){audio.volume=Math.min(1,audio.volume+0.2); return;}
   if(text.includes('خفض الصوت')||text.includes('وطي')||text.includes('نقص الصوت')){audio.volume=Math.max(0,audio.volume-0.2); return;}
-  if(text.includes('وضع القيادة')){setDriving(true); return;}
-  if(text.includes('وضع عادي')){setDriving(false); return;}
   if(text.includes('وبعدها')||text.includes('ثم')){
     let parts=text.replace('شغل','').split(/وبعدها|ثم/);
     queue=parts.slice(1).map(p=>p.trim());
     let first=parts[0].trim(); let idx=songs.findIndex(s=>s.name.includes(first));
     if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد: '+first; return;
   }
+  let t=text.replace('شغل','').trim();
   let idx=songs.findIndex(s=>s.name.includes(t));
   if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد أغنية باسم: '+t;
 }
 window.voiceCmd=voiceCmd;
 document.getElementById('micBtn').onclick=()=>{
   let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){heard.textContent='متصفحك لا يدعم المايك، استخدم أزرار الأوامر السريعة'; return;}
+  if(!SR){heard.textContent='متصفحك لا يدعم المايك، استخدم أزرار الأوامر'; return;}
   let r=new SR(); r.lang='ar-SA'; r.interimResults=false;
   heard.textContent='أنا أسمعك... تكلم الآن';
   r.start(); r.onresult=e=>{voiceCmd(e.results[0][0].transcript);}; r.onerror=()=>{heard.textContent='لم أسمعك جيدا، حاول مرة ثانية';};
