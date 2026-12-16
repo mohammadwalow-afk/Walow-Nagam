@@ -11,21 +11,32 @@
 *{box-sizing:border-box}body{margin:0;background:#0b0b0f;color:#fff;font-family:system-ui,Arial}header{padding:18px;text-align:center}h1{margin:0;color:#f5b301}.card{margin:14px;background:#17171f;border-radius:18px;padding:16px}.btn{border:0;border-radius:999px;padding:12px 18px;font-weight:800;cursor:pointer}.gold{background:#f5b301;color:#000}.dark{background:#2a2a35;color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}input[type=file]{width:100%}audio{width:100%;margin-top:12px}.song{padding:10px;border-bottom:1px solid #333;cursor:pointer;display:flex;justify-content:space-between;gap:8px}.song.active{color:#f5b301}.mic{width:110px;height:110px;border-radius:50%;background:#f5b301;font-size:36px;border:0}.status{background:#222;padding:12px;border-radius:12px;min-height:44px;text-align:center;font-weight:700}
 body.driving .lockable{pointer-events:none;opacity:.35}
 body.driving #driveBox{pointer-events:auto;opacity:1;outline:4px solid #f5b301}
-#driveBox{display:none}
-body.driving #driveBox{display:block}
+#driveBox{display:none}body.driving #driveBox{display:block}
 #exitBtn{background:#ff3b30;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800}
 .del{background:#333;color:#fff;border:0;border-radius:999px;padding:4px 10px}
+/* قرص DVD */
+.dvdWrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dvd{width:220px;height:220px;border-radius:50%;background:url('dvd.png') center/cover, conic-gradient(#ddd,#999,#fff,#888,#ddd);box-shadow:0 0 0 4px #222, 0 10px 30px rgba(0,0,0,.6);position:relative}
+.dvd.spinning{animation:spin 3s linear infinite}
+.dvd.paused{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dvdCenter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.dvdCenter span{background:#0b0b0f;color:#f5b301;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;border:3px solid #f5b301}
 </style>
 </head>
 <body>
-<header><div style="color:#f5b301">WALOW • والو</div><h1>مشغل والو</h1><p>أغانيك محفوظة، لا تحتاج تحمل كل مرة</p></header>
+<header><div style="color:#f5b301">WALOW • والو</div><h1>مشغل والو</h1><p>أغانيك محفوظة، والقرص يدور مع الأغنية</p></header>
 
-<div class="card lockable">
+<!-- شريط القيادة - بره القفل، حتى يبقى يشتغل دائما -->
+<div class="card" id="modeBar">
 <div class="row"><button class="btn gold" id="modeNormal">عادي</button><button class="btn dark" id="modeDrive">🚗 وضع القيادة</button></div>
 <p id="modeLabel" style="text-align:center">الوضع الحالي: عادي - اللمس يعمل</p>
 </div>
 
-<div class="card lockable"><h3>١ - أضف أغاني جديدة</h3><input type="file" id="files" accept="audio/*" multiple><p>الأغاني القديمة تبقى محفوظة، والجديدة تنضاف عليها</p><button class="btn dark" id="clearBtn">🗑️ مسح كل الأغاني المحفوظة</button></div>
+<!-- القرص -->
+<div class="card"><div class="dvdWrap"><div class="dvd paused" id="dvd"><div class="dvdCenter"><span>W</span></div></div><div id="nowPlaying" style="text-align:center;color:#f5b301;font-weight:800">لا توجد أغنية</div></div></div>
+
+<div class="card lockable"><h3>١ - أضف أغاني جديدة</h3><input type="file" id="files" accept="audio/*" multiple><p>الأغاني القديمة تبقى محفوظة</p><button class="btn dark" id="clearBtn">🗑️ مسح كل الأغاني المحفوظة</button></div>
 
 <div class="card lockable"><h3>٢ - قائمة الأغاني المحفوظة</h3><p id="countLabel">جار تحميل الأغاني المحفوظة...</p><div id="list"></div><audio id="audio" controls></audio></div>
 
@@ -35,77 +46,25 @@ body.driving #driveBox{display:block}
 
 <script>
 let songs=[], current=-1, driving=false, queue=[];
-const audio=document.getElementById('audio'), list=document.getElementById('list'), heard=document.getElementById('heard'), countLabel=document.getElementById('countLabel');
-
-// --- تخزين دائم IndexedDB ---
+const audio=document.getElementById('audio'), list=document.getElementById('list'), heard=document.getElementById('heard'), countLabel=document.getElementById('countLabel'), dvd=document.getElementById('dvd'), nowPlaying=document.getElementById('nowPlaying');
+function updateDisc(){ if(!songs.length||current<0){nowPlaying.textContent='لا توجد أغنية'; dvd.classList.remove('spinning'); dvd.classList.add('paused'); return;} nowPlaying.textContent='يشتغل الآن: '+cleanName(songs[current].name); if(audio.paused){dvd.classList.remove('spinning'); dvd.classList.add('paused');} else {dvd.classList.add('spinning'); dvd.classList.remove('paused');} }
+audio.addEventListener('play',updateDisc); audio.addEventListener('pause',updateDisc);
 let db=null;
-function openDB(){
-  return new Promise((res,rej)=>{
-    let req=indexedDB.open('WalowMusicDB',1);
-    req.onupgradeneeded=e=>{let d=e.target.result; if(!d.objectStoreNames.contains('songs')) d.createObjectStore('songs',{keyPath:'id',autoIncrement:true});};
-    req.onsuccess=e=>{db=e.target.result; res(db);};
-    req.onerror=()=>rej(req.error);
-  });
-}
-function dbAdd(file){
-  return new Promise((res,rej)=>{
-    let tx=db.transaction('songs','readwrite');
-    tx.objectStore('songs').add({name:file.name, blob:file});
-    tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
-  });
-}
-function dbGetAll(){
-  return new Promise((res,rej)=>{
-    let tx=db.transaction('songs','readonly');
-    let req=tx.objectStore('songs').getAll();
-    req.onsuccess=()=>res(req.result||[]); req.onerror=()=>rej(req.error);
-  });
-}
-function dbDelete(id){
-  return new Promise((res,rej)=>{
-    let tx=db.transaction('songs','readwrite');
-    tx.objectStore('songs').delete(id);
-    tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
-  });
-}
-function dbClear(){
-  return new Promise((res,rej)=>{
-    let tx=db.transaction('songs','readwrite');
-    tx.objectStore('songs').clear();
-    tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);
-  });
-}
-async function init(){
-  await openDB();
-  let rows=await dbGetAll();
-  songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)}));
-  render();
-  countLabel.textContent='عندك '+songs.length+' أغنية محفوظة';
-  if(songs.length){current=0; load(); heard.textContent='تم تحميل '+songs.length+' أغنية محفوظة';}
-  else heard.textContent='لا توجد أغاني محفوظة بعد، ارفع أغانيك';
-}
+function openDB(){return new Promise((res,rej)=>{let req=indexedDB.open('WalowMusicDB',1); req.onupgradeneeded=e=>{let d=e.target.result; if(!d.objectStoreNames.contains('songs')) d.createObjectStore('songs',{keyPath:'id',autoIncrement:true});}; req.onsuccess=e=>{db=e.target.result; res(db);}; req.onerror=()=>rej(req.error);});}
+function dbAdd(file){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').add({name:file.name, blob:file}); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
+function dbGetAll(){return new Promise((res,rej)=>{let tx=db.transaction('songs','readonly'); let req=tx.objectStore('songs').getAll(); req.onsuccess=()=>res(req.result||[]); req.onerror=()=>rej(req.error);});}
+function dbDelete(id){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').delete(id); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
+function dbClear(){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').clear(); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
+async function init(){await openDB(); let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; if(songs.length){current=0; load(); heard.textContent='تم تحميل '+songs.length+' أغنية محفوظة';} else heard.textContent='لا توجد أغاني محفوظة بعد، ارفع أغانيك'; updateDisc();}
 init();
-
-document.getElementById('files').addEventListener('change',async e=>{
-  for(let f of e.target.files){ await dbAdd(f); }
-  let rows=await dbGetAll();
-  songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)}));
-  render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة';
-  heard.textContent='تم حفظ الأغاني، تبقى حتى بعد إغلاق التطبيق';
-  if(current<0&&songs.length){current=0; load();}
-  e.target.value='';
-});
-document.getElementById('clearBtn').onclick=async()=>{
-  if(!confirm('تمسح كل الأغاني المحفوظة؟')) return;
-  await dbClear(); songs=[]; current=-1; audio.src=''; render(); countLabel.textContent='عندك 0 أغنية محفوظة'; heard.textContent='تم مسح كل الأغاني';
-};
-
+document.getElementById('files').addEventListener('change',async e=>{for(let f of e.target.files){await dbAdd(f);} let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; heard.textContent='تم حفظ الأغاني، تبقى حتى بعد إغلاق التطبيق'; if(current<0&&songs.length){current=0; load();} e.target.value=''; updateDisc();});
+document.getElementById('clearBtn').onclick=async()=>{if(!confirm('تمسح كل الأغاني المحفوظة؟')) return; await dbClear(); songs=[]; current=-1; audio.src=''; render(); countLabel.textContent='عندك 0 أغنية محفوظة'; heard.textContent='تم مسح كل الأغاني'; updateDisc();};
 function cleanName(n){return n.replace(/Panet\.co\.il_/g,'').replace(/_/g,' ').replace(/-/g,' ').trim();}
 function render(){list.innerHTML=songs.map((s,i)=>`<div class="song ${i===current?'active':''}"><span onclick="playIndex(${i})">${i+1} - ${cleanName(s.name)}</span><button class="del" onclick="deleteSong(${s.id})">✕</button></div>`).join('')||'<p>لا توجد أغنية</p>';}
-function load(){if(current<0)return; audio.src=songs[current].url; render();}
+function load(){if(current<0)return; audio.src=songs[current].url; render(); updateDisc();}
 function playIndex(i){current=i; load(); audio.play();}
 window.playIndex=playIndex;
-async function deleteSong(id){ await dbDelete(id); songs=songs.filter(s=>s.id!==id); if(current>=songs.length) current=songs.length-1; render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; }
+async function deleteSong(id){await dbDelete(id); songs=songs.filter(s=>s.id!==id); if(current>=songs.length) current=songs.length-1; render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; updateDisc();}
 window.deleteSong=deleteSong;
 function playNext(){if(queue.length){let n=queue.shift(); let idx=songs.findIndex(s=>s.name.includes(n)); if(idx>=0){current=idx; load(); audio.play(); return;}} if(!songs.length) return; current=(current+1)%songs.length; load(); audio.play();}
 function playPrev(){if(!songs.length) return; current=(current-1+songs.length)%songs.length; load(); audio.play();}
@@ -118,10 +77,9 @@ function setDriving(v){
   heard.textContent=v?'تم تفعيل وضع القيادة. تكلم فقط. قل وضع عادي للخروج.':'تم إلغاء وضع القيادة.';
   if(v){window.scrollTo({top:document.getElementById('driveBox').offsetTop-10,behavior:'smooth'});}
 }
-document.getElementById('modeDrive').onclick=()=>setDriving(true);
+document.getElementById('modeDrive').onclick=()=>{setDriving(true); heard.textContent='قيادة مفعلة! تكلم فقط';};
 document.getElementById('modeNormal').onclick=()=>setDriving(false);
-let pressTimer=null;
-let exitBtn=document.getElementById('exitBtn');
+let pressTimer=null; let exitBtn=document.getElementById('exitBtn');
 exitBtn.addEventListener('touchstart',()=>{pressTimer=setTimeout(()=>setDriving(false),3000);});
 exitBtn.addEventListener('touchend',()=>{clearTimeout(pressTimer);});
 exitBtn.addEventListener('mousedown',()=>{pressTimer=setTimeout(()=>setDriving(false),3000);});
@@ -136,23 +94,14 @@ function voiceCmd(text){
   if(text.includes('السابق')){playPrev(); return;}
   if(text.includes('ارفع الصوت')){audio.volume=Math.min(1,audio.volume+0.2); return;}
   if(text.includes('خفض الصوت')||text.includes('وطي')||text.includes('نقص الصوت')){audio.volume=Math.max(0,audio.volume-0.2); return;}
-  if(text.includes('وبعدها')||text.includes('ثم')){
-    let parts=text.replace('شغل','').split(/وبعدها|ثم/);
-    queue=parts.slice(1).map(p=>p.trim());
-    let first=parts[0].trim(); let idx=songs.findIndex(s=>s.name.includes(first));
-    if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد: '+first; return;
-  }
-  let t=text.replace('شغل','').trim();
-  let idx=songs.findIndex(s=>s.name.includes(t));
-  if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد أغنية باسم: '+t;
+  if(text.includes('وبعدها')||text.includes('ثم')){let parts=text.replace('شغل','').split(/وبعدها|ثم/); queue=parts.slice(1).map(p=>p.trim()); let first=parts[0].trim(); let idx=songs.findIndex(s=>s.name.includes(first)); if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد: '+first; return;}
+  let t=text.replace('شغل','').trim(); let idx=songs.findIndex(s=>s.name.includes(t)); if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد أغنية باسم: '+t;
 }
 window.voiceCmd=voiceCmd;
 document.getElementById('micBtn').onclick=()=>{
   let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){heard.textContent='متصفحك لا يدعم المايك، استخدم أزرار الأوامر'; return;}
-  let r=new SR(); r.lang='ar-SA'; r.interimResults=false;
-  heard.textContent='أنا أسمعك... تكلم الآن';
-  r.start(); r.onresult=e=>{voiceCmd(e.results[0][0].transcript);}; r.onerror=()=>{heard.textContent='لم أسمعك جيدا، حاول مرة ثانية';};
+  let r=new SR(); r.lang='ar-SA'; r.interimResults=false; heard.textContent='أنا أسمعك... تكلم الآن'; r.start(); r.onresult=e=>{voiceCmd(e.results[0][0].transcript);}; r.onerror=()=>{heard.textContent='لم أسمعك جيدا، حاول مرة ثانية';};
 };
 </script>
 </body>
