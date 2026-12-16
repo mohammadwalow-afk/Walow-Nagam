@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مشغل والو - Walow Music</title>
-<meta name="theme-color" content="#0b0b0f">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <style>
@@ -16,50 +15,67 @@ body.driving #driveBox{pointer-events:auto;opacity:1;outline:4px solid #f5b301}
 #exitBtn{background:#ff3b30;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800}
 .del{background:#333;color:#fff;border:0;border-radius:999px;padding:4px 10px}
 .dvdWrap{display:flex;flex-direction:column;align-items:center;gap:8px}
-.dvd{width:220px;height:220px;border-radius:50%;background:url('dvd.png') center/cover, conic-gradient(#ddd,#999,#fff,#888,#ddd);box-shadow:0 0 0 4px #222, 0 10px 30px rgba(0,0,0,.6);position:relative}
-.dvd.spinning{animation:spin 3s linear infinite}
+.dvdOuter{width:230px;height:230px;border-radius:50%;background:#111;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 0 3px #f5b301}
+.dvdOuter.spinning{animation:spin 2.5s linear infinite}
+.dvdDisc{width:100%;height:100%;border-radius:50%;background:conic-gradient(from 0deg,#c0c0c0,#ff5f6d,#f5b301,#4facfe,#a8e063,#ff5f6d,#c0c0c0);position:relative;display:flex;align-items:center;justify-content:center}
+.dvdDisc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at center,transparent 0 3px,rgba(255,255,255,.12) 3px 4px)}
+.dvdShine{position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,transparent 40%)}
+.dvdLabel{position:relative;z-index:2;width:84px;height:84px;border-radius:50%;background:#0b0b0f;border:3px solid #f5b301;color:#f5b301;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:26px;line-height:1}
+.dvdLabel small{font-size:9px;letter-spacing:2px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.dvdCenter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.dvdCenter span{background:#0b0b0f;color:#f5b301;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;border:3px solid #f5b301}
+#blackScreen{position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+#blackScreen.show{display:flex}
+#blackScreen .dot{width:14px;height:14px;border-radius:50%;background:#f5b301;animation:pulse 1.2s infinite}
+#blackScreen small{color:#555}
+.volBar{height:8px;background:#333;border-radius:999px;overflow:hidden;margin-top:8px}
+.volFill{height:100%;background:#f5b301;width:80%}
 </style>
 </head>
 <body>
-<header><div style="color:#f5b301">WALOW • والو</div><h1>مشغل والو</h1><p>قل يا والو، وبعدها أمرك</p></header>
+<header><div style="color:#f5b301">WALOW • والو</div><h1>مشغل والو</h1><p>قل يا والو، والقرص يدور مع الأغنية</p></header>
 
 <div class="card" id="modeBar">
 <div class="row"><button class="btn gold" id="modeNormal">عادي</button><button class="btn dark" id="modeDrive">🚗 وضع القيادة</button></div>
 <p id="modeLabel" style="text-align:center">الوضع الحالي: عادي - اللمس يعمل</p>
 </div>
 
-<div class="card"><div class="dvdWrap"><div class="dvd" id="dvd"><div class="dvdCenter"><span>W</span></div></div><div id="nowPlaying" style="text-align:center;color:#f5b301;font-weight:800">لا توجد أغنية</div></div></div>
+<div class="card"><div class="dvdWrap"><div class="dvdOuter" id="dvd"><div class="dvdDisc"><div class="dvdShine"></div><div class="dvdLabel">W<br><small>WALOW</small></div></div></div><div id="nowPlaying" style="text-align:center;color:#f5b301;font-weight:800">لا توجد أغنية</div><div style="width:220px;text-align:center"><div>🔊 الصوت: <span id="volText">80%</span> <span id="muteText"></span></div><div class="volBar"><div class="volFill" id="volFill"></div></div></div></div></div>
 
 <div class="card lockable"><h3>١ - أضف أغاني جديدة</h3><input type="file" id="files" accept="audio/*" multiple><p>الأغاني القديمة تبقى محفوظة</p><button class="btn dark" id="clearBtn">🗑️ مسح كل الأغاني المحفوظة</button></div>
 
 <div class="card lockable"><h3>٢ - قائمة الأغاني المحفوظة</h3><p id="countLabel">جار تحميل الأغاني المحفوظة...</p><div id="list"></div><audio id="audio" controls></audio></div>
 
-<div class="card" id="driveBox"><h3>🚗 أنت الآن في وضع القيادة</h3><p style="text-align:center">🟢 المايك يسمعك بدون ضغطة<br>قل أولاً: <b style="color:#f5b301">يا والو</b> حتى توقف الأغنية وتسمعك</p><div style="text-align:center"><button class="mic listening" id="micBtn">🎤</button><p id="wakeHint">مثال: يا والو ... أغنية صباح فخري</p></div><div class="status" id="heard">المايك شغال... قل يا والو</div><div style="text-align:center;margin-top:14px"><button id="exitBtn">خروج من القيادة - اضغط مطولا 3 ثواني</button><p>أو قل: يا والو وضع عادي</p></div></div>
+<div class="card" id="driveBox"><h3>🚗 أنت الآن في وضع القيادة</h3><p style="text-align:center">🟢 المايك يسمعك بدون ضغطة<br>قل أولاً: <b style="color:#f5b301">يا والو</b></p><div style="text-align:center"><button class="mic listening" id="micBtn">🎤</button><p id="wakeHint">مثال: يا والو ... أغنية صباح فخري</p></div><div class="status" id="heard">المايك شغال... قل يا والو</div>
+<div class="row" style="margin-top:12px"><button class="btn gold" id="blackBtn">🌙 طفي الشاشة - خليها سوداء وتسمعك</button></div>
+<p style="text-align:center;font-size:13px;color:#aaa">الشاشة تصير سوداء كأنها مطفية، بس المايك يبقى يسمعك.<br>للرجوع، المس الشاشة مرتين، أو قل: يا والو وضع عادي</p>
+<div style="text-align:center;margin-top:14px"><button id="exitBtn">خروج من القيادة - اضغط مطولا 3 ثواني</button><p>أو قل: يا والو وضع عادي</p></div></div>
 
-<div class="card lockable"><h3>أوامر سريعة - في الوضع العادي فقط</h3><div class="row"><button class="btn dark" onclick="voiceCmd('قف')">قف</button><button class="btn dark" onclick="voiceCmd('تابع')">تابع</button><button class="btn dark" onclick="voiceCmd('التالي')">التالي</button><button class="btn dark" onclick="voiceCmd('السابق')">السابق</button><button class="btn dark" onclick="voiceCmd('ارفع الصوت')">ارفع الصوت 🔊</button><button class="btn dark" onclick="voiceCmd('خفض الصوت')">خفض الصوت 🔉</button></div></div>
+<div class="card lockable"><h3>أوامر الصوت - في الوضع العادي</h3><div class="row"><button class="btn dark" onclick="voiceCmd('قف')">قف</button><button class="btn dark" onclick="voiceCmd('تابع')">تابع</button><button class="btn dark" onclick="voiceCmd('التالي')">التالي</button><button class="btn dark" onclick="voiceCmd('السابق')">السابق</button><button class="btn dark" onclick="voiceCmd('ارفع الصوت')">🔊 ارفع الصوت</button><button class="btn dark" onclick="voiceCmd('خفض الصوت')">🔉 خفض الصوت</button><button class="btn dark" onclick="voiceCmd('صمت')">🔇 صمت</button><button class="btn dark" onclick="voiceCmd('شغل الصوت')">🔊 شغل الصوت</button></div></div>
+
+<div id="blackScreen"><div class="dot"></div><div style="color:#f5b301;font-weight:800">والو يسمعك...</div><div style="color:#888">قل: يا والو أغنية فلان</div><small>المس الشاشة مرتين للرجوع - الشاشة سوداء فقط، ليست مطفية</small></div>
 
 <script>
-let songs=[], current=-1, driving=false, queue=[], waitingForCommand=false, waitTimer=null;
-const audio=document.getElementById('audio'), list=document.getElementById('list'), heard=document.getElementById('heard'), countLabel=document.getElementById('countLabel'), dvd=document.getElementById('dvd'), nowPlaying=document.getElementById('nowPlaying'), micBtn=document.getElementById('micBtn'), wakeHint=document.getElementById('wakeHint');
+let songs=[], current=-1, driving=false, queue=[], waitingForCommand=false, waitTimer=null, blackMode=false, isMuted=false, volumeBeforeMute=0.8;
+const audio=document.getElementById('audio'), list=document.getElementById('list'), heard=document.getElementById('heard'), countLabel=document.getElementById('countLabel'), dvd=document.getElementById('dvd'), nowPlaying=document.getElementById('nowPlaying'), micBtn=document.getElementById('micBtn'), wakeHint=document.getElementById('wakeHint'), blackScreen=document.getElementById('blackScreen'), volText=document.getElementById('volText'), volFill=document.getElementById('volFill'), muteText=document.getElementById('muteText');
 let savedVolume=0.8, wasPlaying=false;
+audio.volume=0.8;
+function updateVolUI(){ let v=Math.round(audio.volume*100); volText.textContent=v+'%'; volFill.style.width=v+'%'; muteText.textContent=isMuted?' - 🔇 صامت':''; }
 function updateDisc(){ if(!songs.length||current<0){nowPlaying.textContent='لا توجد أغنية'; dvd.classList.remove('spinning'); return;} nowPlaying.textContent='يشتغل الآن: '+cleanName(songs[current].name); if(audio.paused){dvd.classList.remove('spinning');} else {dvd.classList.add('spinning');} }
 audio.addEventListener('play',updateDisc); audio.addEventListener('pause',updateDisc);
+audio.addEventListener('volumechange',updateVolUI);
 let db=null;
 function openDB(){return new Promise((res,rej)=>{let req=indexedDB.open('WalowMusicDB',1); req.onupgradeneeded=e=>{let d=e.target.result; if(!d.objectStoreNames.contains('songs')) d.createObjectStore('songs',{keyPath:'id',autoIncrement:true});}; req.onsuccess=e=>{db=e.target.result; res(db);}; req.onerror=()=>rej(req.error);});}
 function dbAdd(file){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').add({name:file.name, blob:file}); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
 function dbGetAll(){return new Promise((res,rej)=>{let tx=db.transaction('songs','readonly'); let req=tx.objectStore('songs').getAll(); req.onsuccess=()=>res(req.result||[]); req.onerror=()=>rej(req.error);});}
 function dbDelete(id){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').delete(id); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
 function dbClear(){return new Promise((res,rej)=>{let tx=db.transaction('songs','readwrite'); tx.objectStore('songs').clear(); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error);});}
-async function init(){await openDB(); let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; if(songs.length){current=0; load(); heard.textContent='تم تحميل '+songs.length+' أغنية محفوظة';} else heard.textContent='لا توجد أغاني محفوظة بعد، ارفع أغانيك'; updateDisc();}
+async function init(){await openDB(); let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; if(songs.length){current=0; load(); heard.textContent='تم تحميل '+songs.length+' أغنية محفوظة';} else heard.textContent='لا توجد أغاني محفوظة بعد، ارفع أغانيك'; updateDisc(); updateVolUI(); setupMediaSession();}
 init();
-document.getElementById('files').addEventListener('change',async e=>{for(let f of e.target.files){await dbAdd(f);} let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; heard.textContent='تم حفظ الأغاني، تبقى حتى بعد إغلاق التطبيق'; if(current<0&&songs.length){current=0; load();} e.target.value=''; updateDisc();});
+document.getElementById('files').addEventListener('change',async e=>{for(let f of e.target.files){await dbAdd(f);} let rows=await dbGetAll(); songs=rows.map(r=>({id:r.id, name:r.name.replace(/\.[^.]+$/,''), url:URL.createObjectURL(r.blob)})); render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; heard.textContent='تم حفظ الأغاني'; if(current<0&&songs.length){current=0; load();} e.target.value=''; updateDisc(); setupMediaSession();});
 document.getElementById('clearBtn').onclick=async()=>{if(!confirm('تمسح كل الأغاني المحفوظة؟')) return; await dbClear(); songs=[]; current=-1; audio.src=''; render(); countLabel.textContent='عندك 0 أغنية محفوظة'; heard.textContent='تم مسح كل الأغاني'; updateDisc();};
 function cleanName(n){return n.replace(/Panet\.co\.il_/g,'').replace(/_/g,' ').replace(/-/g,' ').trim();}
 function render(){list.innerHTML=songs.map((s,i)=>`<div class="song ${i===current?'active':''}"><span onclick="playIndex(${i})">${i+1} - ${cleanName(s.name)}</span><button class="del" onclick="deleteSong(${s.id})">✕</button></div>`).join('')||'<p>لا توجد أغنية</p>';}
-function load(){if(current<0)return; audio.src=songs[current].url; render(); updateDisc();}
+function load(){if(current<0)return; audio.src=songs[current].url; render(); updateDisc(); setupMediaSession();}
 function playIndex(i){current=i; load(); audio.play();}
 window.playIndex=playIndex;
 async function deleteSong(id){await dbDelete(id); songs=songs.filter(s=>s.id!==id); if(current>=songs.length) current=songs.length-1; render(); countLabel.textContent='عندك '+songs.length+' أغنية محفوظة'; updateDisc();}
@@ -76,6 +92,28 @@ function findSong(q){
   if(firstWord.length>=3){ idx=songs.findIndex(s=>cleanName(s.name).includes(firstWord)); if(idx>=0) return idx; }
   return -1;
 }
+// --- الصوت: رفع، خفض، صمت ---
+function raiseVolume(){ isMuted=false; audio.muted=false; audio.volume=Math.min(1,audio.volume+0.2); savedVolume=audio.volume; updateVolUI(); heard.textContent='رفعت الصوت إلى '+Math.round(audio.volume*100)+'%'; }
+function lowerVolume(){ isMuted=false; audio.muted=false; audio.volume=Math.max(0,audio.volume-0.2); savedVolume=audio.volume; updateVolUI(); heard.textContent='خفضت الصوت إلى '+Math.round(audio.volume*100)+'%'; }
+function muteSound(){ if(isMuted) return; volumeBeforeMute=audio.volume; isMuted=true; audio.muted=true; updateVolUI(); heard.textContent='🔇 صامت - الأغنية شغالة بدون صوت، القرص يدور'; }
+function unmuteSound(){ isMuted=false; audio.muted=false; audio.volume=volumeBeforeMute||0.8; savedVolume=audio.volume; updateVolUI(); heard.textContent='🔊 رجع الصوت إلى '+Math.round(audio.volume*100)+'%'; }
+let wakeLock=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator){ wakeLock=await navigator.wakeLock.request('screen'); } }catch(e){} }
+function releaseAwake(){ try{ if(wakeLock) wakeLock.release(); wakeLock=null; }catch(e){} }
+function setupMediaSession(){
+  if(!('mediaSession' in navigator)) return;
+  try{
+  navigator.mediaSession.metadata=new MediaMetadata({title: songs[current]?cleanName(songs[current].name):'مشغل والو', artist:'Walow', album:'Walow Music'});
+  navigator.mediaSession.setActionHandler('nexttrack',()=>playNext());
+  navigator.mediaSession.setActionHandler('previoustrack',()=>playPrev());
+  navigator.mediaSession.setActionHandler('play',()=>audio.play());
+  navigator.mediaSession.setActionHandler('pause',()=>audio.pause());
+  }catch(e){}
+}
+function setBlack(v){ blackMode=v; blackScreen.classList.toggle('show',v); if(v){ keepAwake(); } }
+document.getElementById('blackBtn').onclick=()=>setBlack(true);
+let lastTap=0;
+blackScreen.addEventListener('click',()=>{ let now=Date.now(); if(now-lastTap<400){ setBlack(false); } lastTap=now; });
 let recog=null, listening=false;
 function startListening(){
   let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -83,10 +121,7 @@ function startListening(){
   if(listening) return;
   recog=new SR(); recog.lang='ar-SA'; recog.continuous=true; recog.interimResults=false;
   recog.onstart=()=>{listening=true; micBtn.classList.add('listening'); heard.textContent='🟢 قل: يا والو';};
-  recog.onresult=e=>{
-    let t=e.results[e.results.length-1][0].transcript;
-    handleVoice(t);
-  };
+  recog.onresult=e=>{ let t=e.results[e.results.length-1][0].transcript; handleVoice(t); };
   recog.onerror=e=>{};
   recog.onend=()=>{listening=false; micBtn.classList.remove('listening'); if(driving){setTimeout(()=>{if(driving) startListening();},400);}};
   try{recog.start();}catch(err){listening=false;}
@@ -97,8 +132,8 @@ function setDriving(v){
   document.getElementById('modeLabel').textContent=v?'الوضع الحالي: قيادة - قل يا والو':'الوضع الحالي: عادي - اللمس يعمل';
   document.getElementById('modeDrive').className=v?'btn gold':'btn dark';
   document.getElementById('modeNormal').className=v?'btn dark':'btn gold';
-  if(v){ heard.textContent='تم تفعيل وضع القيادة. قل يا والو'; startListening(); window.scrollTo({top:document.getElementById('driveBox').offsetTop-10,behavior:'smooth'}); }
-  else { stopListening(); heard.textContent='تم إلغاء وضع القيادة.'; micBtn.classList.remove('waiting'); }
+  if(v){ heard.textContent='تم تفعيل وضع القيادة. قل يا والو'; startListening(); keepAwake(); window.scrollTo({top:document.getElementById('driveBox').offsetTop-10,behavior:'smooth'}); }
+  else { stopListening(); releaseAwake(); setBlack(false); heard.textContent='تم إلغاء وضع القيادة.'; micBtn.classList.remove('waiting'); }
 }
 document.getElementById('modeDrive').onclick=()=>setDriving(true);
 document.getElementById('modeNormal').onclick=()=>setDriving(false);
@@ -107,58 +142,53 @@ exitBtn.addEventListener('touchstart',()=>{pressTimer=setTimeout(()=>setDriving(
 exitBtn.addEventListener('touchend',()=>{clearTimeout(pressTimer);});
 exitBtn.addEventListener('mousedown',()=>{pressTimer=setTimeout(()=>setDriving(false),3000);});
 exitBtn.addEventListener('mouseup',()=>{clearTimeout(pressTimer);});
-
-// --- نظام يا والو ---
 function handleVoice(raw){
   let text=(raw||'').trim(); if(!text) return;
-  // في القيادة: لازم تقول يا والو أولا
   if(driving && !waitingForCommand){
     if(text.includes('يا والو')||text.includes('يا ولو')||text.includes('يا والوو')){
-      // سمعنا كلمة السر، وقف الأغنية فورا حتى نسمعك نظيف
-      wasPlaying=!audio.paused;
-      audio.pause();
-      waitingForCommand=true;
-      micBtn.classList.add('waiting');
-      heard.textContent='سمعتك! قل أمرك الآن...';
-      wakeHint.textContent='أنا أسمعك الآن، قل: أغنية فلان، أو التالي، أو وضع عادي';
+      wasPlaying=!audio.paused; audio.pause(); waitingForCommand=true; micBtn.classList.add('waiting');
+      heard.textContent='سمعتك! قل أمرك الآن...'; wakeHint.textContent='أنا أسمعك الآن، قل: أغنية فلان، أو التالي، أو ارفع الصوت، أو صمت، أو وضع عادي';
       clearTimeout(waitTimer);
       waitTimer=setTimeout(()=>{ waitingForCommand=false; micBtn.classList.remove('waiting'); heard.textContent='انتهى الوقت، قل يا والو من جديد'; wakeHint.textContent='مثال: يا والو ... أغنية صباح فخري'; if(wasPlaying && driving){audio.play();} },6000);
-      // إذا كان الأمر بنفس الجملة: يا والو أغنية فلان
-      let after=text.split(/يا والو|يا ولو|يا والوو/)[1]||'';
-      after=after.trim();
+      let after=text.split(/يا والو|يا ولو|يا والوو/)[1]||''; after=after.trim();
       if(after.length>2){ waitingForCommand=false; micBtn.classList.remove('waiting'); clearTimeout(waitTimer); voiceCmd(after); }
       return;
-    } else {
-      // هذا صوت الأغنية، تجاهله
-      return;
-    }
+    } else { return; }
   }
-  // في الوضع العادي، أو بعد يا والو
   if(waitingForCommand){ waitingForCommand=false; micBtn.classList.remove('waiting'); clearTimeout(waitTimer); wakeHint.textContent='مثال: يا والو ... أغنية صباح فخري'; }
   voiceCmd(text);
 }
 function voiceCmd(text){
   text=(text||'').trim(); if(!text) return;
   heard.textContent='سمعتك: '+text;
+  // 1 - وضع القيادة
   if(text.includes('وضع عادي')||text.includes('الغي القيادة')||text.includes('ارجع عادي')||text.includes('الوضع العادي')){setDriving(false); return;}
   if(text.includes('وضع القيادة')||text.includes('وضع قيادة')){setDriving(true); return;}
-  if(text.includes('قف')||text.includes('اوقف')||text.includes('وقف')||text.includes('سكوت')){audio.pause(); return;}
-  if(text.includes('تابع')||text.includes('استمر')||text.includes('كمل')){audio.play(); return;}
+  // 2 - الصوت أولا، قبل أي شي، حتى لا يفهم غلط
+  if(text.includes('صمت')||text.includes('صامت')||text.includes('اسكت')||text.includes('سكوت')||text.includes('كتم')||text.includes('اكتم')||text.includes('الغي الصوت')||text.includes('بدون صوت')){muteSound(); return;}
+  if(text.includes('شغل الصوت')||text.includes('ارجع الصوت')||text.includes('رجع الصوت')||text.includes('فك الصمت')||text.includes('الغي الصمت')||text.includes('افتح الصوت')){unmuteSound(); return;}
+  if(text.includes('ارفع الصوت')||text.includes('رفع الصوت')||text.includes('علي الصوت')||text.includes('على الصوت')||text.includes('زود الصوت')||text.includes('قوي الصوت')||text.includes('صوت عالي')){raiseVolume(); return;}
+  if(text.includes('خفض الصوت')||text.includes('خفض صوت')||text.includes('وطي الصوت')||text.includes('وطي')||text.includes('نقص الصوت')||text.includes('نزل الصوت')||text.includes('صوت واطي')||text.includes('صوت ناصي')){lowerVolume(); return;}
+  // 3 - قف / تابع / التالي / السابق
+  if(text.includes('قف')||text.includes('اوقف')||text.includes('وقف')){audio.pause(); return;}
+  if(text.includes('تابع')||text.includes('استمر')||text.includes('كمل')){ if(isMuted) unmuteSound(); audio.play(); return;}
   if(text.includes('التالي')){playNext(); return;}
   if(text.includes('السابق')){playPrev(); return;}
-  if(text.includes('ارفع الصوت')){audio.volume=Math.min(1,audio.volume+0.2); savedVolume=audio.volume; return;}
-  if(text.includes('خفض الصوت')||text.includes('وطي')||text.includes('نقص الصوت')){audio.volume=Math.max(0,audio.volume-0.2); savedVolume=audio.volume; return;}
+  // 4 - أغنية وبعدها أغنية
   if(text.includes('وبعدها')||text.includes('ثم')){
     let parts=text.split(/وبعدها|ثم/);
     queue=parts.slice(1).map(p=>p.trim());
     let first=parts[0].trim(); let idx=findSong(first);
-    if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد: '+first; return;
+    if(idx>=0){current=idx; load(); if(isMuted) unmuteSound(); audio.play();} else heard.textContent='لم أجد: '+first; return;
   }
+  // 5 - أي أغنية، في أي وضع، حتى في القيادة
   let idx=findSong(text);
-  if(idx>=0){current=idx; load(); audio.play();} else heard.textContent='لم أجد أغنية باسم: '+text;
+  if(idx>=0){current=idx; load(); if(isMuted) unmuteSound(); audio.play(); return;}
+  heard.textContent='لم أجد أغنية باسم: '+text;
 }
 window.voiceCmd=voiceCmd;
 micBtn.onclick=()=>{ if(driving){heard.textContent='قل: يا والو، وبعدها أمرك'; return;} startListening(); setTimeout(()=>{if(!driving) stopListening();},8000); };
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && driving){ keepAwake(); if(!listening) startListening(); } });
 </script>
 </body>
 </html>
